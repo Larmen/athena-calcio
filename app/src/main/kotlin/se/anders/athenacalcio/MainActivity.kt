@@ -18,7 +18,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import se.anders.athenacalcio.data.football.KeyState
+import se.anders.athenacalcio.domain.Competition
 import se.anders.athenacalcio.ui.BrowseViewModel
+import se.anders.athenacalcio.ui.FixtureKey
 import se.anders.athenacalcio.ui.MainScreen
 import se.anders.athenacalcio.ui.MainViewModel
 import se.anders.athenacalcio.ui.Screen
@@ -94,7 +96,7 @@ class MainActivity : ComponentActivity() {
                                     val favouriteLeagues = settings.favourites.mapNotNull { it.league }.toSet()
                                     val competition = current.competition()
                                     LaunchedEffect(current, fixtureKeys, favouriteLeagues) {
-                                        browse.show(if (current == Tab.Favourites) Target(standings = favouriteLeagues, fixtures = fixtureKeys) else Target(standings = setOfNotNull(competition)))
+                                        browse.show(if (current == Tab.Favourites) Target(standings = favouriteLeagues, fixtures = fixtureKeys + Competition.entries.map { FixtureKey(it, null) }) else Target(standings = setOfNotNull(competition)))
                                     }
                                     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                                         MainScreen(

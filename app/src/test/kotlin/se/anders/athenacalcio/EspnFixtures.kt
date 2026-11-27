@@ -24,6 +24,20 @@ object EspnFixtures {
         "competitors":[{"homeAway":"home","id":"${home.first}","team":${team(home.first, home.second)}${hs?.let { ""","score":{"value":$it,"displayValue":"$it"}""" } ?: ""}},
                        {"homeAway":"away","id":"${away.first}","team":${team(away.first, away.second)}${`as`?.let { ""","score":{"value":$it,"displayValue":"$it"}""" } ?: ""}}]}]}"""
 
+    /** Two scoreboard days (spec 003): one finished and one live game on the first day, one game not started on the second. */
+    val board = """
+    {"days":[
+      {"events":[
+        ${event(11, "2026-11-20T19:30Z", "STATUS_FULL_TIME", "post", 100 to "Cesena", 101 to "Verona", "2.0", "1.0")},
+        ${event(12, "2026-11-20T21:00Z", "STATUS_FIRST_HALF", "in", 102 to "Reggiana", 103 to "Pisa", "0.0", "1.0")}
+      ]},
+      {"events":[
+        ${event(13, "2026-11-21T14:00Z", "STATUS_SCHEDULED", "pre", 104 to "Ascoli", 105 to "Vicenza", "0.0", "0.0")},
+        ${event(11, "2026-11-20T19:30Z", "STATUS_FULL_TIME", "post", 100 to "Cesena", 101 to "Verona", "2.0", "1.0")}
+      ]}
+    ]}
+    """.trimIndent()
+
     /** Palermo (2923): two played matches, a postponed one, and two upcoming ones; one event has no usable date. */
     val schedule = """
     {"past":{"events":[

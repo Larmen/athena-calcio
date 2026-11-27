@@ -14,7 +14,13 @@ class FreshnessTest {
 
     @Test fun recentCleanCopyIsReused() = assertTrue(ready.isFresh(now))
 
-    @Test fun oldCopyIsNot() = assertFalse(ready.copy(fetchedAtMs = now - FootballRepository.FRESH_MS - 1).isFresh(now))
+    @Test fun oldCopyIsNot() = assertFalse(Loaded.Ready("table", fetchedAtMs = now - FootballRepository.FRESH_MS - 1).isFresh(now))
+
+    @Test fun aLongerWindowKeepsACopyFresh() {
+        val idle = Loaded.Ready("games", fetchedAtMs = now - 3_600_000, freshUntilMs = now + 60_000)
+        assertTrue(idle.isFresh(now))
+        assertFalse(idle.isFresh(now + 60_000))
+    }
 
     @Test fun copyShownAfterAFailedRefreshIsNotReused() = assertFalse(ready.copy(problem = FootballErrorKind.Network).isFresh(now))
 

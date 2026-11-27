@@ -47,22 +47,30 @@ object EspnParser {
     /** Parses the wrapper `{"past":…,"future":…}` of [EspnApi.scheduleBody]; events without teams or a valid date are skipped. */
     fun schedule(body: String): List<Match> = parsing {
         val root = rootObject(body)
-        (root["past"].obj()["events"].array() + root["future"].obj()["events"].array()).mapNotNull { event ->
-            val e = event.obj()
-            val competition = e["competitions"].array().firstOrNull().obj()
-            val competitors = competition["competitors"].array().map { it.obj() }
-            val home = competitors.firstOrNull { it["homeAway"].text() == "home" } ?: return@mapNotNull null
-            val away = competitors.firstOrNull { it["homeAway"].text() == "away" } ?: return@mapNotNull null
-            Match(
-                id = e["id"].text()?.toIntOrNull() ?: return@mapNotNull null,
-                utc = parseInstant(e["date"].text()) ?: return@mapNotNull null,
-                status = status(competition["status"].obj()["type"].obj()),
-                home = home["team"].toTeam() ?: return@mapNotNull null,
-                away = away["team"].toTeam() ?: return@mapNotNull null,
-                homeGoals = score(home["score"]),
-                awayGoals = score(away["score"]),
-            )
-        }.distinctBy { it.id }
+        (root["past"].obj()["events"].array() + root["future"].obj()["events"].array()).mapNotNull(::event).distinctBy { it.id }
+    }
+
+    /** Parses the wrapper `{"days":[<scoreboard>,…]}` of [EspnApi.boardBody] (spec 003 FR-206). */
+    fun board(body: String): List<Match> = parsing {
+        rootObject(body)["days"].array().flatMap { it.obj()["events"].array() }.mapNotNull(::event).distinctBy { it.id }
+    }
+
+    /** One ESPN event (a schedule or scoreboard entry) as a [Match], or null when it lacks teams, an id or a valid date. */
+    private fun event(element: JsonElement): Match? {
+        val e = element.obj()
+        val competition = e["competitions"].array().firstOrNull().obj()
+        val competitors = competition["competitors"].array().map { it.obj() }
+        val home = competitors.firstOrNull { it["homeAway"].text() == "home" } ?: return null
+        val away = competitors.firstOrNull { it["homeAway"].text() == "away" } ?: return null
+        return Match(
+            id = e["id"].text()?.toIntOrNull() ?: return null,
+            utc = parseInstant(e["date"].text()) ?: return null,
+            status = status(competition["status"].obj()["type"].obj()),
+            home = home["team"].toTeam() ?: return null,
+            away = away["team"].toTeam() ?: return null,
+            homeGoals = score(home["score"]),
+            awayGoals = score(away["score"]),
+        )
     }
 
     /** `type.name` first for the unusual ones, then `type.state` (pre / in / post). */

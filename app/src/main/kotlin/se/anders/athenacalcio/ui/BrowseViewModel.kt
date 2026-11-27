@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
 import se.anders.athenacalcio.AthenaCalcioApplication
 import se.anders.athenacalcio.data.football.FootballErrorKind
 import se.anders.athenacalcio.data.football.FootballRepository
@@ -26,8 +28,9 @@ import se.anders.athenacalcio.domain.Match
 import se.anders.athenacalcio.domain.Standings
 
 /**
- * Which fixture data a favourite needs (spec 002 plan §1): `teamId == null` is the whole league's match list (football-data.org,
- * one request for all its favourites); a set `teamId` is that one team's schedule (ESPN).
+ * Which fixture data a view needs (spec 002 plan §1, spec 003 plan §1): `teamId == null` is the league-wide list (football-data.org:
+ * the season's matches, one request for all its favourites; ESPN: today's and tomorrow's games); a set `teamId` is that one team's
+ * schedule (ESPN).
  */
 data class FixtureKey(val competition: Competition, val teamId: Int?)
 
@@ -37,7 +40,11 @@ fun fixtureKey(fav: Favourite): FixtureKey? = fav.league?.let { c -> if (c.sourc
 data class Target(val standings: Set<Competition> = emptySet(), val fixtures: Set<FixtureKey> = emptySet())
 
 /** Loads and holds standings and matches for the visible screen only (constitution §3: nothing in the background). */
-class BrowseViewModel(private val football: FootballRepository, private val clock: () -> Long = System::currentTimeMillis) : ViewModel() {
+class BrowseViewModel(
+    private val football: FootballRepository,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val zone: ZoneId = ZoneId.systemDefault(),
+) : ViewModel() {
     private val _standings = MutableStateFlow<Map<Competition, Loaded<Standings>>>(emptyMap())
     val standings: StateFlow<Map<Competition, Loaded<Standings>>> = _standings.asStateFlow()
     private val _matches = MutableStateFlow<Map<FixtureKey, Loaded<List<Match>>>>(emptyMap())
@@ -67,7 +74,12 @@ class BrowseViewModel(private val football: FootballRepository, private val cloc
         next.fixtures.forEach { key ->
             if (!force && _matches.value[key]?.isFresh(clock()) == true) return@forEach
             launchOnce("m-${key.competition.code}-${key.teamId}") {
-                val flow = if (key.teamId == null) football.matches(key.competition, force) else football.teamMatches(key.competition, key.teamId, force)
+                val flow = when {
+                    key.teamId != null -> football.teamMatches(key.competition, key.teamId, force)
+                    key.competition.source == Source.FootballData -> football.matches(key.competition, force)
+                    // Spec 003: the day list of an ESPN league (today and tomorrow in the phone's time zone).
+                    else -> football.board(key.competition, Instant.ofEpochMilli(clock()).atZone(zone).toLocalDate(), force)
+                }
                 flow.collect { l ->
                     _matches.update { it + (key to l) }
                     // Only football-data.org can refuse the user's key (spec 002 FR-115).

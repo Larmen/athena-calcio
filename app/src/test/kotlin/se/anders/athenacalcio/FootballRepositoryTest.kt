@@ -31,6 +31,7 @@ private class FakeEspn : EspnApi {
     var failure: FootballErrorKind? = null
     override suspend fun standingsBody(slug: String): String { calls++; failure?.let { throw FootballException(it) }; return EspnFixtures.standings }
     override suspend fun scheduleBody(slug: String, teamId: Int): String { calls++; failure?.let { throw FootballException(it) }; return EspnFixtures.schedule }
+    override suspend fun boardBody(slug: String, days: List<java.time.LocalDate>): String { calls++; failure?.let { throw FootballException(it) }; return EspnFixtures.board }
 }
 
 class FootballRepositoryTest {
@@ -135,7 +136,7 @@ class EspnRepositoryTest {
 
     @Test fun teamScheduleIsCachedPerTeamAndKeepsSavedCopyOffline() {
         runBlocking { repo.teamMatches(Competition.SerieB, 2923).toList() }
-        now += FootballRepository.FRESH_MS + 1
+        now += 7 * 3_600_000L // match lists with no game about to start stay fresh for hours (spec 001 FR-040)
         espn.failure = FootballErrorKind.Network
         val last = runBlocking { repo.teamMatches(Competition.SerieB, 2923).toList() }.last() as Loaded.Ready
         assertEquals(FootballErrorKind.Network, last.problem)

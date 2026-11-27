@@ -113,4 +113,11 @@
     <string name="emblems_updated">Updated %1$d emblems.</string>
     <string name="emblems_updated_failed">Updated %1$d, could not update %2$d.</string>
     <string name="league_with_position">%1$s · %2$s</string>
+    <string name="more_games_title">More games</string>
+    <string name="day_today">Today</string>
+    <string name="day_tomorrow">Tomorrow</string>
+    <string name="game_live">Live</string>
+    <string name="game_ft">FT</string>
+    <string name="more_games_none">No other games today or tomorrow.</string>
+    <string name="more_games_failed">Could not load games for %1$s: %2$s</string>
 </resources>

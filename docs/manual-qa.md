@@ -16,3 +16,4 @@
 - [ ] Favourite cards show "Serie A · Nth" / "Serie B · Nth" matching the tables; offline shows the saved position.
 - [ ] Portrait table is one line per team (position, team, P, Pts, star); no W-D-L line and no GD.
 - [ ] Rotate to landscape on the Serie A table: all ten columns (P W D L GF GA GD Pts) fit on one line, also at 140 % text; rotating back restores the compact table without reloading.
+- [ ] More games (spec 003): Favourites ends with "More games": Today/Tomorrow groups with games from Serie A and Serie B, league label under each, local kick-off times; games of my favourites are not repeated; live shows Live + score, finished shows FT + score; days without games are not listed; airplane mode shows the saved list with the offline note.
